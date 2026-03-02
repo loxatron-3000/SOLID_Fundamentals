@@ -1,6 +1,21 @@
 ﻿namespace SOLID_Fundamentals
 {
-    public abstract class Account
+    using System;
+
+    // Принцип инверсии зависимостей (DIP)
+    public interface IAccount
+    {
+        decimal Balance { get; }
+        void Deposit(decimal amount);
+        void Withdraw(decimal amount);
+    }
+
+    public interface IInterestBearingAccount
+    {
+        decimal CalculateInterest();
+    }
+
+    public abstract class Account : IAccount
     {
         public decimal Balance { get; protected set; }
 
@@ -10,14 +25,9 @@
         }
 
         public abstract void Withdraw(decimal amount);
-
-        public virtual decimal CalculateInterest()
-        {
-            return Balance * 0.01m;
-        }
     }
 
-    public class SavingsAccount : Account
+    public class SavingsAccount : Account, IInterestBearingAccount
     {
         public decimal MinimumBalance { get; } = 100m;
 
@@ -29,9 +39,14 @@
             }
             Balance -= amount;
         }
+
+        public decimal CalculateInterest()
+        {
+            return Balance * 0.01m;
+        }
     }
 
-    public class CheckingAccount : Account
+    public class CheckingAccount : Account, IInterestBearingAccount
     {
         public decimal OverdraftLimit { get; } = 500m;
 
@@ -43,9 +58,14 @@
             }
             Balance -= amount;
         }
+
+        public decimal CalculateInterest()
+        {
+            return Balance * 0.01m;
+        }
     }
 
-    public class FixedDepositAccount : Account
+    public class FixedDepositAccount : Account, IInterestBearingAccount
     {
         public DateTime MaturityDate { get; }
 
@@ -69,7 +89,7 @@
             Balance -= amount;
         }
 
-        public override decimal CalculateInterest()
+        public decimal CalculateInterest()
         {
             return Balance * 0.05m;
         }
@@ -77,7 +97,7 @@
 
     public class Bank
     {
-        public void ProcessWithdrawal(Account account, decimal amount)
+        public void ProcessWithdrawal(IAccount account, decimal amount)
         {
             try
             {
@@ -90,7 +110,7 @@
             }
         }
 
-        public void Transfer(Account from, Account to, decimal amount)
+        public void Transfer(IAccount from, IAccount to, decimal amount)
         {
             from.Withdraw(amount);
             to.Deposit(amount);

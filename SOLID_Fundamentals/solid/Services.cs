@@ -2,7 +2,19 @@
 {
     using System;
 
-    public class EmailService
+    //DIP
+    public interface IEmailService
+    {
+        void SendEmail(string to, string subject, string body);
+    }
+
+    public interface ISmsService
+    {
+        void SendSms(string phoneNumber, string message);
+    }
+
+  
+    public class EmailService : IEmailService
     {
         public void SendEmail(string to, string subject, string body)
         {
@@ -10,7 +22,7 @@
         }
     }
 
-    public class SmsService
+    public class SmsService : ISmsService
     {
         public void SendSms(string phoneNumber, string message)
         {
@@ -18,36 +30,52 @@
         }
     }
 
-    public class OrderService
-    {
-        private EmailService _emailService;
-        private SmsService _smsService;
-
-        public OrderService()
-        {
-            _emailService = new EmailService();
-            _smsService = new SmsService();
-        }
-
-        public void PlaceOrder(Order order)
-        {
-            _emailService.SendEmail(order.CustomerEmail, "Order Confirmation", "Your order has been placed");
-            _smsService.SendSms(order.CustomerPhone, "Your order has been placed");
-        }
-    }
-
+    //SRP
     public class NotificationService
     {
-        private EmailService _emailService;
+        private readonly IEmailService _emailService;
+        private readonly ISmsService _smsService;
 
-        public NotificationService()
+        public NotificationService(IEmailService emailService, ISmsService smsService)
         {
-            _emailService = new EmailService();
+            _emailService = emailService;
+            _smsService = smsService;
+        }
+
+        public void SendOrderConfirmation(string email, string phone)
+        {
+            _emailService.SendEmail(email, "Order Confirmation", "Your order has been placed");
+            _smsService.SendSms(phone, "Your order has been placed");
         }
 
         public void SendPromotion(string email, string promotion)
         {
             _emailService.SendEmail(email, "Special Promotion", promotion);
+        }
+    }
+
+    public class Order
+    {
+        public string CustomerEmail { get; set; }
+        public string CustomerPhone { get; set; }
+    }
+
+    //SRP
+    public class OrderService
+    {
+        private readonly NotificationService _notificationService;
+
+        public OrderService(NotificationService notificationService)
+        {
+            _notificationService = notificationService;
+        }
+
+        public void PlaceOrder(Order order)
+        {
+            
+            Console.WriteLine("Order placed successfully");
+
+            _notificationService.SendOrderConfirmation(order.CustomerEmail, order.CustomerPhone);
         }
     }
 }
